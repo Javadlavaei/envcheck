@@ -16,6 +16,7 @@ class FieldRule:
     max_length: int | None = None
     pattern: str | None = None
     choices: tuple[str, ...] = field(default_factory=tuple)
+    description: str = ""
 
 
 class SchemaError(ValueError):
@@ -33,9 +34,14 @@ def _parse_bool(raw: str) -> bool:
 
 def parse_schema_text(text: str) -> dict[str, FieldRule]:
     rules: dict[str, FieldRule] = {}
+    pending_comment = ""
     for lineno, raw in enumerate(text.splitlines(), start=1):
         line = raw.strip()
-        if not line or line.startswith("#"):
+        if not line:
+            pending_comment = ""
+            continue
+        if line.startswith("#"):
+            pending_comment = line.lstrip("#").strip()
             continue
         if "=" not in line:
             raise SchemaError(f"line {lineno}: expected KEY=spec")
@@ -95,10 +101,11 @@ def parse_schema_text(text: str) -> dict[str, FieldRule]:
             max_length=max_length,
             pattern=pattern,
             choices=choices,
+            description=pending_comment,
         )
+        pending_comment = ""
     return rules
 
 
 def load_schema(path: str | Path) -> dict[str, FieldRule]:
-    p = Path(path)
-    return parse_schema_text(p.read_text(encoding="utf-8"))
+    return parse_schema_text(Path(path).read_text(encoding="utf-8"))
