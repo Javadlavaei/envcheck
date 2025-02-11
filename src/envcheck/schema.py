@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import tomllib
 
 VALID_TYPES = frozenset({"str", "int", "float", "bool", "url", "email", "enum", "secret"})
 
@@ -107,5 +108,41 @@ def parse_schema_text(text: str) -> dict[str, FieldRule]:
     return rules
 
 
+def parse_toml_schema(text: str) -> dict[str, FieldRule]:
+    try:
+        raw = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise SchemaError(f"invalid TOML schema: {exc}") from exc
+
+    rules: dict[str, FieldRule] = {}
+    for key, spec in raw.items():
+        if not isinstance(spec, dict):
+            raise SchemaError(f"{key}: expected a table of options")
+        field_type = str(spec.get("type", "str"))
+        if field_type not in VALID_TYPES:
+            raise SchemaError(f"{key}: unsupported type {field_type!r}")
+        choices = tuple(str(c) for c in spec.get("choices", ()))
+        if field_type == "enum" and not choices:
+            raise SchemaError(f"{key}: enum requires choices")
+        default = str(spec["default"]) if "default" in spec else None
+        required = bool(spec.get("required", default is None))
+        rules[key] = FieldRule(
+            key=key,
+            type=field_type,
+            required=required,
+            default=default,
+            min_length=spec.get("min_length"),
+            max_length=spec.get("max_length"),
+            pattern=spec.get("pattern"),
+            choices=choices,
+            description=str(spec.get("description", "")),
+        )
+    return rules
+
+
 def load_schema(path: str | Path) -> dict[str, FieldRule]:
-    return parse_schema_text(Path(path).read_text(encoding="utf-8"))
+    p = Path(path)
+    text = p.read_text(encoding="utf-8")
+    if p.suffix.lower() == ".toml":
+        return parse_toml_schema(text)
+    return parse_schema_text(text)
