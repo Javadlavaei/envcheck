@@ -1,6 +1,6 @@
 # envcheck
 
-Zero-dependency Python CLI to validate `.env` files against a schema before your app crashes at runtime.
+Zero-dependency Python CLI to validate, diff, and generate `.env` files against a schema.
 
 ## Install
 
@@ -10,9 +10,41 @@ pip install .
 
 Requires Python 3.11+.
 
-## Quick Start
+## Commands
 
-Create a `.env.schema`:
+### `check`
+
+Validate `.env` against either `.env.schema` or a `.toml` schema:
+
+```bash
+envcheck check .env -s .env.schema
+envcheck check .env -s env.schema.toml --strict
+envcheck check .env -s .env.schema --json
+```
+
+Exit codes: `0` valid, `1` validation error, `2` missing or invalid input file.
+
+### `diff`
+
+Compare two `.env` files with sensitive keys automatically masked:
+
+```bash
+envcheck diff .env.local .env.prod
+envcheck diff .env.local .env.prod --fail-on-diff
+envcheck diff .env.local .env.prod --reveal
+```
+
+### `generate-example`
+
+Emit a documented `.env.example` directly from the schema:
+
+```bash
+envcheck generate-example -s .env.schema -o .env.example
+```
+
+## Schema Formats
+
+Flat `.env.schema`:
 
 ```ini
 # Runtime mode
@@ -24,29 +56,25 @@ ADMIN_EMAIL=email
 SECRET_KEY=secret|min_length:24
 ```
 
-Run validation:
+TOML (`*.toml`):
 
-```bash
-envcheck check .env -s .env.schema
+```toml
+[APP_ENV]
+type = "enum"
+choices = ["dev", "staging", "prod"]
+default = "dev"
+
+[DATABASE_URL]
+type = "url"
+description = "Postgres connection string"
+
+[SECRET_KEY]
+type = "secret"
+min_length = 24
 ```
 
-Pass `--strict` in CI to fail on unknown variables and duplicate keys:
-
-```bash
-envcheck check .env -s .env.schema --strict
-```
-
-Exit codes: `0` valid, `1` validation error, `2` missing or invalid input file.
-
-## Schema Types
-
-- `str`, `int`, `float`, `bool`
-- `url` (requires scheme and host)
-- `email`
-- `enum` (with `choices:a,b,c`)
-- `secret` (rejects short values and common placeholders like `changeme`)
-
-Modifiers: `optional`, `required`, `default:<val>`, `min_length:<n>`, `max_length:<n>`, `pattern:<regex>`.
+Supported types: `str`, `int`, `float`, `bool`, `url`, `email`, `enum`, `secret`.
+Constraints: `optional`, `required`, `default`, `min_length`, `max_length`, `pattern`, `choices`.
 
 ## License
 
