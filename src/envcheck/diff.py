@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
 from envcheck.schema import FieldRule
 
-SECRET_KEY_RE = re.compile(r"(secret|token|password|passwd|api_?key|private_?key)", re.I)
+SECRET_KEY_RE = re.compile(r"(secret|token|password|passwd|api_?key|private_?key)", re.IGNORECASE)
 
 
 def mask_value(key: str, value: str, *, is_secret: bool = False) -> str:

@@ -7,7 +7,7 @@ name = "envcheck"
 version = "0.3.0"
 description = "Zero-dependency CLI to validate .env files against a schema"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
 requires-python = ">=3.11"
 authors = [{ name = "Javad Lavaei", email = "mohammadjavad.lavaei@gmail.com" }]
 dependencies = []

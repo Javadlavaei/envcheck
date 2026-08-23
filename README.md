@@ -1,6 +1,6 @@
 # envcheck
 
-Zero-dependency Python CLI to validate, diff, and generate `.env` files against a schema.
+CLI tool for validating, diffing, and generating `.env` files against a schema, built on the Python standard library.
 
 ## Install
 
